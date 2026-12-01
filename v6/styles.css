@@ -151,3 +151,8 @@ label.check.done span{text-decoration:line-through;color:var(--soft)}
 .small-actions button.on{background:var(--ink);color:var(--paper)}
 .meal-actions button:hover,.small-actions button:hover,.day-actions button:hover{border-color:var(--soft)}
 @media(max-width:420px){.grid2{grid-template-columns:1fr}}
+/* iPhone: respeta la muesca / Dynamic Island (app de iOS y web añadida a la pantalla de inicio) */
+.top{padding-top:max(6px,env(safe-area-inset-top))}
+.tabs{top:0;padding-top:max(8px,env(safe-area-inset-top))}
+html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.native input,html.native textarea{-webkit-user-select:text;user-select:text}

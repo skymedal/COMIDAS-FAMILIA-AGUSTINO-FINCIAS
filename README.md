@@ -7,6 +7,7 @@ Planificador del menú semanal de la familia, cuadrado con el comedor del cole.
 | `/` (raíz) | 4.x, sin login | `familia/estado` |
 | `/beta/` | 5.2.4, login con Google y familias | `families/{id}/data/state` |
 | `/v6/` | **6.0.0**, versión mejorada de la beta | el mismo que la beta |
+| `/ios-app/` | app de iOS (Capacitor) con la v6 dentro | el mismo que la beta |
 
 ## v6: qué cambia frente a la beta 5.2.4
 
@@ -37,3 +38,7 @@ El motor que decide comidas y cenas (reglas del cole, pescado, hidratos, viernes
 3. Cuando publiques cambios, sube `CACHE_VERSION` en `v6/sw.js` para que los móviles cojan la versión nueva.
 
 No hace falta tocar las reglas de Firestore.
+
+## App de iOS
+Está en `ios-app/`. Las instrucciones paso a paso están en `ios-app/README.md` (hace falta un Mac con Xcode).
+Sin Mac, en Safari: Compartir → «Añadir a pantalla de inicio».

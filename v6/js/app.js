@@ -11,6 +11,10 @@ const APP_VERSION = "6.0.0";
 const firebaseConfig = {apiKey:"AIzaSyB3PyIAaXGufOTuUfPfpWrdDDK5LR2BR6Q",authDomain:"comidas-familia.firebaseapp.com",projectId:"comidas-familia",storageBucket:"comidas-familia.firebasestorage.app",messagingSenderId:"95918637849",appId:"1:95918637849:web:a6c16d29b02cddb7b1bb88"};
 const TABS = ["menu","cole","compra","favoritos","platos","historial","reglas"];
 const $id = i => document.getElementById(i);
+const PUBLIC_URL = "https://skymedal.github.io/COMIDAS-FAMILIA-AGUSTINO-FINCIAS/v6/";
+/* ¿Estamos dentro de la app de iOS (Capacitor)? */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+function nativeAuth(){ const C = window.Capacitor; return C.Plugins.FirebaseAuthentication || (C.registerPlugin ? C.registerPlugin("FirebaseAuthentication") : null); }
 let activeTab = "menu", DEMO = false, scrolledToToday = false;
 let dishFilterSel = "all", editingDish = null;
 
@@ -37,7 +41,20 @@ function randCode(n){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",b=crypto.getRand
 function gate(view){const g=$id("gate");if(!view){g.classList.add("hidden");document.body.classList.remove("gated");return}g.classList.remove("hidden");document.body.classList.add("gated");["gateLoading","gateLogin","gateFamily"].forEach(id=>$id(id).classList.toggle("hidden",id!=="gate"+cap(view)))}
 function gateMsg(t,isErr){const el=$id("gateMsg");el.textContent=t||"";el.classList.toggle("err",!!isErr)}
 function errText(e){const c=e&&e.code||"";if(c.includes("permission-denied"))return"No tienes permiso para esa familia.";if(c.includes("unavailable")||c.includes("network"))return"Sin conexión. Prueba de nuevo.";return(e&&e.message)||String(e)}
-async function signIn(){gateMsg("");const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});try{await firebase.auth().signInWithPopup(p)}catch(e){if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)){try{await firebase.auth().signInWithRedirect(p)}catch(e2){gateMsg("No se pudo entrar: "+errText(e2),true)}}else if(e.code!=="auth/popup-closed-by-user")gateMsg("No se pudo entrar: "+errText(e),true)}}
+async function signInNative(){
+  // Google no permite iniciar sesión en ventanas web dentro de apps: se usa el login nativo de iOS
+  // y con su token se entra en Firebase (mismo usuario que en la web).
+  gateMsg("Abriendo Google…");
+  try{
+    const r=await nativeAuth().signInWithGoogle({skipNativeAuth:true});
+    const tok=r&&r.credential&&r.credential.idToken;
+    if(!tok)throw new Error("Google no devolvió credenciales");
+    await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok,r.credential.accessToken||null));
+    gateMsg("");
+  }catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m)){gateMsg("");return}console.error(e);gateMsg("No se pudo entrar: "+errText(e),true)}
+}
+async function signOutAll(){try{if(NATIVE)await nativeAuth().signOut()}catch(e){console.warn(e)}await firebase.auth().signOut()}
+async function signIn(){if(NATIVE)return signInNative();gateMsg("");const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});try{await firebase.auth().signInWithPopup(p)}catch(e){if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)){try{await firebase.auth().signInWithRedirect(p)}catch(e2){gateMsg("No se pudo entrar: "+errText(e2),true)}}else if(e.code!=="auth/popup-closed-by-user")gateMsg("No se pudo entrar: "+errText(e),true)}}
 function memberDoc(code){return{name:USER.displayName||"",email:USER.email||"",code,joinedAt:firebase.firestore.FieldValue.serverTimestamp()}}
 function userDoc(fid){return{familyId:fid,email:USER.email||"",name:USER.displayName||""}}
 async function onUser(user){
@@ -52,7 +69,7 @@ function openFamily(f){FAMILY=f;useFamilyKeys(f.id);loadCurrentWeek();gate(null)
 async function importOld(fid){const s=await db.collection("familia").doc("estado").get();if(!s.exists)return;const d=s.data();delete d.haJson;d.updatedAt=new Date().toISOString();d.importedFrom="familia/estado";await db.collection("families").doc(fid).collection("data").doc("state").set(d)}
 async function createFamily(){const name=$id("familyNameInput").value.trim();if(!name){gateMsg("Ponle un nombre a tu familia.",true);return}const btn=$id("createFamilyBtn");btn.disabled=true;gateMsg("Creando tu familia…");const uid=USER.uid,ref=db.collection("families").doc(),code=randCode(6);try{await ref.set({name,joinCode:code,ownerUid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});await ref.collection("members").doc(uid).set(memberDoc(""));await db.collection("joinCodes").doc(code).set({familyId:ref.id});if($id("importOldChk").checked){gateMsg("Importando tus datos…");await importOld(ref.id)}await db.collection("users").doc(uid).set(userDoc(ref.id));gateMsg("");openFamily({id:ref.id,name,joinCode:code,ownerUid:uid})}catch(e){console.error(e);gateMsg("No se pudo crear: "+errText(e),true)}finally{btn.disabled=false}}
 async function joinFamily(){const code=$id("joinCodeInput").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length!==6){gateMsg("El código tiene 6 caracteres.",true);return}const btn=$id("joinFamilyBtn");btn.disabled=true;gateMsg("Buscando la familia…");try{const c=await db.collection("joinCodes").doc(code).get();if(!c.exists){gateMsg("Ese código no existe. Revísalo con quien te lo pasó.",true);return}const fid=c.data().familyId;await db.collection("families").doc(fid).collection("members").doc(USER.uid).set(memberDoc(code));await db.collection("users").doc(USER.uid).set(userDoc(fid));const f=await db.collection("families").doc(fid).get();gateMsg("");openFamily({id:fid,...f.data()})}catch(e){console.error(e);gateMsg("No se pudo unir: "+errText(e),true)}finally{btn.disabled=false}}
-function appUrl(){return location.origin+location.pathname}
+function appUrl(){return NATIVE||!/^https?:/.test(location.protocol)?PUBLIC_URL:location.origin+location.pathname}
 async function shareOrCopy(text,btn,done){try{if(navigator.share){await navigator.share({text});return}await navigator.clipboard.writeText(text);const t=btn.textContent;btn.textContent=done;setTimeout(()=>btn.textContent=t,1800)}catch(e){if(e&&e.name==="AbortError")return;prompt("Copia este texto:",text)}}
 function renderFamilyPanel(){
   if(!FAMILY)return;
@@ -189,7 +206,7 @@ function saveManual(){
   $id("manualDialog").close();$id("manualName").value="";$id("manualItems").value="";
 }
 
-async function onSchoolPdf(e){const file=e.target.files[0];if(!file)return;const status=$id("schoolPdfStatus");status.textContent=`📄 Leyendo ${file.name}…`;try{if(!window.pdfjsLib)throw new Error("el lector de PDF no ha cargado; revisa la conexión");pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const grid=await extractSchoolGrid(file).catch(err=>{console.warn(err);return null});if(grid){$id("schoolText").value=grid.text;status.textContent=`✅ Menú de ${grid.label}: ${grid.days} días leídos${grid.holidays.length?` · festivo${grid.holidays.length>1?"s":""}: ${grid.holidays.join(", ")}`:""}. Revisa el texto y pulsa «Guardar menú escolar».`;return}const gridText=await extractPdfMenuGrid(file);if(gridText){$id("schoolText").value=gridText;const numDays=(gridText.match(/^\d{1,2}:/gm)||[]).length;status.textContent=`✅ Detecté una tabla-calendario con ${numDays} días. Revisa el texto y pulsa «Guardar menú escolar».`;return}const text=await extractPdfText(file);if(!text){status.textContent="⚠️ No se pudo extraer texto de este PDF (puede ser una imagen escaneada). Prueba a pegar el texto a mano.";return}$id("schoolText").value=text;status.textContent="✅ PDF leído. Revisa que cada día tenga su propia línea (ej. «Lunes 8: plato») antes de guardar."}catch(err){console.error(err);status.textContent="⚠️ Error leyendo el PDF: "+err.message}e.target.value=""}
+async function onSchoolPdf(e){const file=e.target.files[0];if(!file)return;const status=$id("schoolPdfStatus");status.textContent=`📄 Leyendo ${file.name}…`;try{if(!window.pdfjsLib)throw new Error("el lector de PDF no ha cargado; revisa la conexión");pdfjsLib.GlobalWorkerOptions.workerSrc=window.PDF_WORKER_SRC||"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const grid=await extractSchoolGrid(file).catch(err=>{console.warn(err);return null});if(grid){$id("schoolText").value=grid.text;status.textContent=`✅ Menú de ${grid.label}: ${grid.days} días leídos${grid.holidays.length?` · festivo${grid.holidays.length>1?"s":""}: ${grid.holidays.join(", ")}`:""}. Revisa el texto y pulsa «Guardar menú escolar».`;return}const gridText=await extractPdfMenuGrid(file);if(gridText){$id("schoolText").value=gridText;const numDays=(gridText.match(/^\d{1,2}:/gm)||[]).length;status.textContent=`✅ Detecté una tabla-calendario con ${numDays} días. Revisa el texto y pulsa «Guardar menú escolar».`;return}const text=await extractPdfText(file);if(!text){status.textContent="⚠️ No se pudo extraer texto de este PDF (puede ser una imagen escaneada). Prueba a pegar el texto a mano.";return}$id("schoolText").value=text;status.textContent="✅ PDF leído. Revisa que cada día tenga su propia línea (ej. «Lunes 8: plato») antes de guardar."}catch(err){console.error(err);status.textContent="⚠️ Error leyendo el PDF: "+err.message}e.target.value=""}
 function saveSchoolMenu(){const text=$id("schoolText").value.trim();if(!text){toast("Pega primero el texto del menú escolar.");return}const d=detectSchoolMonthYear(text),parsed=parseSchoolLines(text,d);undoable(["school"],`Menú escolar guardado: ${cap(d.month)} ${d.year}`,()=>{setSchool({text,parsedDays:parsed.parsedDays,parsedByDate:parsed.parsedByDate,month:d.month,monthIndex:d.monthIndex,year:d.year,savedAt:new Date().toISOString()});render()})}
 const SAMPLE_SCHOOL=`Menú escolar junio 2026
 
@@ -252,8 +269,8 @@ function wire(){
   on("googleBtn","onclick",signIn);on("demoBtn","onclick",startDemo);
   on("createFamilyBtn","onclick",createFamily);on("joinFamilyBtn","onclick",joinFamily);
   $id("joinCodeInput").onkeydown=e=>{if(e.key==="Enter")joinFamily()};$id("familyNameInput").onkeydown=e=>{if(e.key==="Enter")createFamily()};
-  on("gateLogoutBtn","onclick",()=>firebase.auth().signOut());
-  on("logoutBtn","onclick",()=>{if(DEMO){exitDemo();return}if(confirm("¿Cerrar sesión en este dispositivo?"))firebase.auth().signOut()});
+  on("gateLogoutBtn","onclick",signOutAll);
+  on("logoutBtn","onclick",()=>{if(DEMO){exitDemo();return}if(confirm("¿Cerrar sesión en este dispositivo?"))signOutAll()});
   on("copyCodeBtn","onclick",e=>{if(DEMO){toast("En modo prueba no se puede invitar. Entra con Google.");return}shareOrCopy(`Te invito a Comidas Familia 🍲\n1) Abre ${appUrl()}\n2) Entra con tu cuenta de Google\n3) Pulsa «Unirme» y escribe el código ${FAMILY.joinCode}`,e.currentTarget,"¡Copiada!")});
   on("feedbackBtn","onclick",()=>{if(DEMO){toast("Entra con Google para enviar sugerencias.");return}openFeedback()});
   on("fbCancelBtn","onclick",()=>$id("feedbackDialog").close());on("fbSendBtn","onclick",sendFeedback);
@@ -273,7 +290,10 @@ function boot(){
     cloudReady=true;
   }catch(e){console.error(e);gate("login");gateMsg("No se pudo conectar con la nube.",true);return}
   if(/[?&]importar=1/.test(location.search))$id("importOldRow").classList.remove("hidden");
-  firebase.auth().getRedirectResult().catch(e=>gateMsg("No se pudo entrar: "+errText(e),true));
+  if(NATIVE){document.documentElement.classList.add("native");firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn(e))}
+  else firebase.auth().getRedirectResult().catch(e=>gateMsg("No se pudo entrar: "+errText(e),true));
+  // Si la sesión tarda demasiado en comprobarse (mala cobertura), se enseña el botón de entrar
+  setTimeout(()=>{if(!USER&&!FAMILY&&!DEMO&&!$id("gateLoading").classList.contains("hidden")){gate("login");gateMsg("La conexión va lenta. Si ya habías entrado, espera un momento.")}},12000);
   firebase.auth().onAuthStateChanged(onUser);
 }
 boot();
