@@ -1,0 +1,12 @@
+{
+  "name": "Comidas Familia",
+  "short_name": "Comidas",
+  "description": "El menú de la semana de la familia, cuadrado con el comedor del cole.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAFAF6",
+  "theme_color": "#FAFAF6",
+  "icons": [{ "src": "../apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }, { "src": "../icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

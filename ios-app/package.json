@@ -1,0 +1,22 @@
+{
+  "name": "comidas-familia-ios",
+  "version": "6.0.0",
+  "private": true,
+  "description": "App de iOS de Comidas Familia (Capacitor) a partir de la web v6",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "npm run build && npx cap sync ios",
+    "open": "npx cap open ios",
+    "configurar-google": "node scripts/configurar-google.mjs"
+  },
+  "dependencies": {
+    "@capacitor-firebase/authentication": "8.6.0",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "firebase": "12.6.0",
+    "pdfjs-dist": "^3.11.174"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}
