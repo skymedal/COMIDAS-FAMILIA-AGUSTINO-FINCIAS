@@ -7,7 +7,7 @@
    - Lista de la compra: marcas por semana, junta singular/plural y se puede enviar por WhatsApp.
    - Funciona sin conexión (service worker + caché de Firestore). */
 
-const APP_VERSION = "6.0.0";
+const APP_VERSION = "6.0.1";
 const firebaseConfig = {apiKey:"AIzaSyB3PyIAaXGufOTuUfPfpWrdDDK5LR2BR6Q",authDomain:"comidas-familia.firebaseapp.com",projectId:"comidas-familia",storageBucket:"comidas-familia.firebasestorage.app",messagingSenderId:"95918637849",appId:"1:95918637849:web:a6c16d29b02cddb7b1bb88"};
 const TABS = ["menu","cole","compra","favoritos","platos","historial","reglas"];
 const $id = i => document.getElementById(i);

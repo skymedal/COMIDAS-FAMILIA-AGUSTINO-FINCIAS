@@ -1,6 +1,6 @@
 /* Comidas Familia v6 · service worker: la app abre sin conexión.
    Sube CACHE_VERSION cada vez que publiques cambios para que los móviles cojan la versión nueva. */
-const CACHE_VERSION = "cf-v6.0.0";
+const CACHE_VERSION = "cf-v6.0.1";
 const SHELL = ["./","./index.html","./styles.css","./manifest.webmanifest","../icon.svg","../apple-touch-icon.png",
   "./js/data.js","./js/util.js","./js/store.js","./js/engine.js","./js/school.js","./js/pdf.js","./js/app.js"];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|www\.gstatic\.com\/firebasejs|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
