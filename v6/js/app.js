@@ -7,7 +7,7 @@
    - Lista de la compra: marcas por semana, junta singular/plural y se puede enviar por WhatsApp.
    - Funciona sin conexión (service worker + caché de Firestore). */
 
-const APP_VERSION = "6.0.1";
+const APP_VERSION = "6.0.2";
 const firebaseConfig = {apiKey:"AIzaSyB3PyIAaXGufOTuUfPfpWrdDDK5LR2BR6Q",authDomain:"comidas-familia.firebaseapp.com",projectId:"comidas-familia",storageBucket:"comidas-familia.firebasestorage.app",messagingSenderId:"95918637849",appId:"1:95918637849:web:a6c16d29b02cddb7b1bb88"};
 const TABS = ["menu","cole","compra","favoritos","platos","historial","reglas"];
 const $id = i => document.getElementById(i);
@@ -198,6 +198,7 @@ function saveManual(){
   if(!name){$id("manualName").focus();toast("Escribe el plato.");return}
   const group=$id("manualGroup").value,items=$id("manualItems").value.split(",").map(x=>x.trim()).filter(Boolean),pieces=name.split("+").map(x=>x.trim()).filter(Boolean).map(x=>x.charAt(0).toUpperCase()+x.slice(1)),guess=t=>{const g=tagsFromText(t);return g.find(x=>["pescado","carne","huevo","legumbre","pasta","arroz"].includes(x))||(/sopa|crema|pur[eé]|ensalada|verdura|gazpacho|menestra|pisto|br[oó]coli|calabac|jud[ií]as verdes/i.test(t)?"verdura":group)},parts=pieces.map(x=>({name:x,group:guess(x),items:[x]})),mainGroup=(parts.find(x=>["pescado","carne","huevo"].includes(x.group))||{}).group||group;
   const dish=pieces.length>1?{name:pieces.join(" + "),group:mainGroup,items:items.length?items:pieces,manual:true,parts}:{name,group,items:items.length?items:[name],manual:true};
+  {const wm=manualWarning(i,type,dish);if(wm&&!confirm("⚠️ "+wm+"\n\n¿Seguro que quieres ponerlo?"))return}
   undoable(["weeks","favorites"],`«${dish.name}» puesto el ${DAYS[i].toLowerCase()}`,()=>{
     setMeal(i,type,dish);
     if($id("manualFav").checked&&!isFav(dish)){const f=getFavs();f[dishId(dish)]={...dish,id:dishId(dish)};setFavs(f)} // la beta lo quitaba si ya era favorito
