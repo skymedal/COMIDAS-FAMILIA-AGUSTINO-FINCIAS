@@ -46,7 +46,7 @@ const dinnerPool=[
 {name:"Pasta con verduras salteadas",group:"pasta",items:["pasta","verduras salteadas"],easy:true},
 {name:"Quesadillas de pollo y queso",group:"carne",items:["tortitas de trigo","pollo","queso"],easy:true},
 {name:"Arroz tres delicias",group:"arroz",items:["arroz","huevos","jamón york","guisantes"],easy:true},
-{name:"Tortilla de patatas con ensalada",group:"huevo",items:["patatas","huevos","ensalada"],easy:true},
+{name:"Tortilla de patata con ensalada",group:"huevo",items:["patatas","huevos","ensalada"],easy:true},
 {name:"Macarrones con atún y tomate",group:"pasta",items:["macarrones","atún","tomate frito"],easy:true},
 {name:"Pasta con pollo y champiñones",group:"pasta",items:["pasta","pollo","champiñones"],easy:true},
 {name:"Salmón con patata asada",group:"pescado",items:["salmón","patatas"]},

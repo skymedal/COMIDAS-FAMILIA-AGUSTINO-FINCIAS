@@ -46,7 +46,7 @@ function getRestrictions(){ let r = readKey("restrictions"); if(!Array.isArray(r
 function setRestrictions(r){ writeKey("restrictions", r); }
 function getRatings(){ const r = readKey("ratings"); return r && typeof r === "object" ? r : {}; }
 function setRatings(r){ writeKey("ratings", r); }
-function getCatalog(){ let c = readKey("catalog"); if(!Array.isArray(c) || !c.length){ c = baseCatalog(); writeLocal("catalog", c); } return c; }
+function getCatalog(){ let c = readKey("catalog"); if(!Array.isArray(c) || !c.length){ c = baseCatalog(); writeLocal("catalog", c); } else { const dd = dedupeCatalog(c); if(dd){ c = dd; setCatalog(c); } } return c; }
 function setCatalog(c){ writeKey("catalog", c); }
 
 function ratingOf(d){ return (getRatings()[dishId(d)] || {}).v || 0; }
