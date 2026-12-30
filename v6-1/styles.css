@@ -25,9 +25,6 @@ button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 button.link{background:none;border:0;color:var(--sky);text-decoration:underline;text-underline-offset:3px}
 button.ico{border:0;background:transparent;color:var(--soft);padding:0;width:44px;display:grid;place-items:center;border-radius:var(--r-sm)}
 button.ico.on{color:var(--ink);background:var(--line)}
-button.ico.fav.on{color:var(--red);background:var(--red-tint)}button.ico.fav.on .i{fill:currentColor}
-button.ico.like-on{color:var(--ok);background:var(--ok-tint)}
-button.ico.dislike-on{color:var(--red);background:var(--red-tint)}
 @media(hover:hover){button:hover:not(:disabled):not(.primary):not(.on):not(.tab){border-color:var(--soft)}button.primary:hover:not(:disabled){filter:brightness(1.1)}button.ico:hover{color:var(--ink);background:var(--line)}}
 
 /* Cabecera: el campo berenjena manda en la semana */
@@ -95,14 +92,23 @@ button.icon .i{width:26px;height:26px}
 .cole ul{margin:0;padding:0;list-style:none}.cole li{line-height:1.35}
 .cole p{margin:0}.cole .tags{font-size:14px;color:var(--sky);margin-top:3px}
 .cole.empty p{color:var(--soft)}
-.meal-row{padding-bottom:8px}
+.meal-row{padding-bottom:6px}
 .dinner{border-top:1px solid var(--line)}
 .meal{font-family:var(--display);font-size:18px;font-weight:600;line-height:1.2;margin:0}
 .dinner .meal{font-size:21px;font-weight:800;letter-spacing:-.01em}
-.meal-actions{display:flex;align-items:center;margin-top:2px}
-.meal-actions .swap{border:0;background:transparent;color:var(--plum);padding:0 10px 0 0;margin-right:auto}
-.part+.part{margin-top:4px}.part{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.part .meal{flex:1 1 170px}
+.meal-top{display:flex;align-items:flex-start;gap:6px}.meal-names{flex:1;min-width:0;padding-top:2px}.meal-top .ico{margin:-9px -8px -11px 0}
+.meal-names .meal+.meal{margin-top:4px}
 .part-n{font-family:var(--body);font-size:14px;font-weight:700;color:var(--soft);margin-right:7px}
+.meal-actions{display:flex;align-items:center;gap:6px;margin-top:-4px}
+.meal-actions .swap{border:0;background:transparent;color:var(--plum);padding:0 10px 0 0}
+.marks{display:flex;gap:8px;color:var(--soft)}.mark .i{width:17px;height:17px}.mark.ok{color:var(--ok)}.mark.no{color:var(--red)}.mark.fav{color:var(--red)}.mark.fav .i{fill:currentColor}
+.meal-opts{margin:4px 0 10px -74px}
+.opt-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.opt-row.last{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+.opt-name{margin:8px 0 4px;font-size:15px;color:var(--soft)}
+.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;font-size:14px;line-height:1.15;min-height:60px;border-color:transparent;background:var(--paper)}
+.opt-row.last .opt{flex-direction:row;min-height:46px;gap:8px}
+.opt.fav.on{background:var(--red-tint);color:var(--red);border-color:transparent}.opt.fav.on .i{fill:currentColor}
+.opt.like-on{background:var(--ok-tint);color:var(--ok)}.opt.dislike-on{background:var(--red-tint);color:var(--red)}
 .note{display:flex;gap:8px;align-items:flex-start;margin:2px 0 8px;font-size:15px;line-height:1.35}
 .note .i{width:18px;height:18px;margin-top:1px}
 .note.ok{color:var(--ok)}.note.warn{color:var(--warn)}
@@ -168,6 +174,27 @@ body.gated main{display:none}
 
 @media(max-width:420px){.grid2{grid-template-columns:1fr}}
 
+/* Platos, semanas anteriores y listas */
+.dish{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.dish-edit{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:11px 0;border-radius:0;font-weight:400}
+.dish-edit strong{display:block;font-family:var(--display);font-size:17px;line-height:1.25}.dish-edit>span{display:block;color:var(--soft);font-size:14px;margin-top:2px}
+.dish-off .dish-edit{opacity:.62}
+.switch{flex:none;width:56px;border:0;background:transparent;padding:0;display:grid;place-items:center}
+.switch i{width:46px;height:28px;border-radius:99px;background:var(--soft);position:relative;transition:background .15s}
+.switch i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:22px;border-radius:50%;background:var(--sheet);transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--olive)}.switch[aria-checked=true] i::after{transform:translateX(18px)}
+.help{border-top:1px solid var(--line);margin-top:6px}.help summary{padding:14px 0 6px;color:var(--plum)}
+.line,.hist-top{display:flex;align-items:center;gap:8px}.line>div,.hist-top>div{flex:1;min-width:0}.line .muted{display:block}
+.hist-top>div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.now{font-size:14px;font-weight:700;background:var(--yolk);color:var(--yolk-ink);padding:1px 8px;border-radius:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;background:var(--paper);border-radius:var(--r-md);padding:3px}
+.seg button{border:0;background:transparent;padding:6px 4px;font-size:15px;border-radius:9px;color:var(--soft)}.seg button.on{background:var(--ink);color:var(--paper)}
+.history-item .link{padding-inline:0;font-size:15px}
+.history-item{padding:16px 0 8px}
+button.framed{border-color:currentColor}
+/* La semana solo aparece donde cuenta */
+body:is([data-tab=platos],[data-tab=favoritos],[data-tab=historial],[data-tab=reglas]) .weekbar{display:none}
+
 /* Tableta y ordenador: pestañas arriba */
 @media(min-width:760px){
 main{padding-bottom:48px}
@@ -183,6 +210,9 @@ main{padding-bottom:48px}
 .toolbar{justify-content:flex-end;margin-top:16px}.toolbar>button{flex:0 0 auto;padding-inline:18px}
 .panel{padding:24px}
 .toast{bottom:24px}
+body:is([data-tab=platos],[data-tab=favoritos],[data-tab=historial],[data-tab=reglas]) .weekbar{display:grid;visibility:hidden}
+body:is([data-tab=platos],[data-tab=favoritos],[data-tab=historial],[data-tab=reglas]) .weekbar .link{display:none}
+#dishList,#historyList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
 .day-grid{gap:14px}
 }
 /* Ancho: la semana es una tabla. Cada fila es un día; cole, comida y cena se leen de lado a lado */
@@ -195,13 +225,12 @@ main{padding-bottom:48px}
 .day-card{border-radius:0;border-top:1px solid var(--line)}.day-card:first-child{border-top:0}
 .day-head{flex-wrap:wrap;align-content:flex-start;gap:0 10px;padding:14px 10px 8px 18px}
 .day-num{font-size:38px}.day-name{font-size:18px}
-.day-actions{flex-basis:100%;margin:2px 0 0 -12px}
+.day-actions{flex-basis:100%;margin:0 0 0 -12px}
 .cole,.meal-row{display:block;padding:16px 18px 6px;border-top:0}
 .cole .meal-label,.meal-row .meal-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.meal-actions .swap{margin-right:6px}
+.meal-opts{margin-left:0}
 .meal{font-size:18px}.dinner .meal{font-size:20px}
 .dinner{border-left:1px solid var(--line)}
-.part .meal{flex-basis:140px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
