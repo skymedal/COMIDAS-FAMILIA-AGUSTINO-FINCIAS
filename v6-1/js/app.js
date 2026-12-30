@@ -7,7 +7,7 @@
    - Lista de la compra: marcas por semana, junta singular/plural y se puede enviar por WhatsApp.
    - Funciona sin conexión (service worker + caché de Firestore). */
 
-const APP_VERSION = "6.1.1";
+const APP_VERSION = "6.2.0";
 const firebaseConfig = {apiKey:"AIzaSyB3PyIAaXGufOTuUfPfpWrdDDK5LR2BR6Q",authDomain:"comidas-familia.firebaseapp.com",projectId:"comidas-familia",storageBucket:"comidas-familia.firebasestorage.app",messagingSenderId:"95918637849",appId:"1:95918637849:web:a6c16d29b02cddb7b1bb88"};
 const TABS = ["menu","cole","compra","favoritos","platos","historial","reglas"];
 const $id = i => document.getElementById(i);
@@ -105,7 +105,7 @@ function renderHeader(){
   $id("heroSubtitle").textContent=fmtRange(currentWeekStart);
   $id("currentWeekBtn2").classList.toggle("hidden",isCurrent);
   const has=!!getWeeks()[key(currentWeekStart)],inMenu=activeTab==="menu";
-  $id("schoolBanner").classList.toggle("hidden",!!school||!inMenu);
+  $id("schoolBanner").classList.toggle("hidden",!!school||!inMenu||!Object.keys(getWeeks()).length);
   $id("toolbar").classList.toggle("hidden",!has||!inMenu);
   $id("generateBtn").textContent=has?"Regenerar":"Generar semana";
   renderDayStrip(has&&inMenu);
@@ -145,6 +145,11 @@ function mealBlock(i,t,lk,d,extra){
   const opts=!open?"":`<div class="meal-opts" id="opts-${id}">${parts?parts.map((p,k)=>`<p class="opt-name">${esc(p.name)}</p><div class="opt-row">${tasteButtons({i,t,k},p)}</div>`).join(""):`<div class="opt-row">${tasteButtons({i,t},d[t])}</div>`}<div class="opt-row last">${B("lock",{i,f:lk},icon(d[lk]?"lock":"lock-open")+`<span>${d[lk]?"Desbloquear":"Bloquear"}</span>`,{cls:"opt"+(d[lk]?" on":""),pressed:!!d[lk]})}${B("manual",{i,t},icon("pencil")+"<span>Elegir otro</span>",{cls:"opt"})}</div></div>`;
   return `<div class="meal-top"><div class="meal-names">${names}</div>${B("more",{id},icon("ellipsis"),{cls:"ico"+(open?" on":""),title:`Opciones de ${q} del ${dia}`}).replace("<button ",`<button aria-expanded="${open}" `)}</div><div class="meal-actions">${B("regen",{i,t},"Cambiar",{cls:"swap"}).replace("<button ",`<button aria-label="Cambiar ${q} del ${dia}" `)}<span class="marks">${mealMarks(d,t,lk)}</span></div>${opts}${extra}`;
 }
+/* Bienvenida: solo mientras la familia no tiene ninguna semana. Cada paso se marca solo, según los datos. */
+function welcomeHtml(school){
+  const r=getRestrictions(),step=(done,title,text,body)=>`<li class="${done?"done":""}"><span class="step-mark" aria-hidden="true">${done?icon("check"):""}</span><div><h3>${title}${done?' <span class="step-ok">Hecho</span>':""}</h3><p>${text}</p>${body}</div></li>`;
+  return`<div class="panel welcome"><h2>Vuestra primera semana</h2><p class="muted">Los dos primeros pasos son opcionales. Puedes hacerlos ahora o más tarde.</p><ol class="steps">${step(!!school,"El menú del cole",school?`Cargado: ${esc(school.month)} de ${esc(school.year)}. Las cenas se cuadran con él.`:"Sube el PDF del comedor y las cenas se cuadran con lo que ya han comido.",school?"":B("obPdf",{},"Subir PDF del cole"))}${step(r.length>0,"Lo que no coméis","No saldrá en los menús automáticos. Si es por alergia, revisa siempre los ingredientes: la app solo busca la palabra.",`${r.length?`<div class="chips">${r.map((x,i)=>B("delRestriction",{i},esc(x)+icon("x"),{cls:"chip",title:"Quitar "+x})).join("")}</div>`:""}<div class="row"><input id="obRestriction" placeholder="Ej. pimiento" aria-label="Ingrediente que no coméis" autocomplete="off">${B("obAdd",{},"Añadir")}</div>`)}${step(false,"Generar la semana","Propone comida y cena de lunes a viernes. Luego puedes cambiar cualquier plato.",B("generate",{},"Generar semana",{cls:"primary"}))}</ol></div>`;
+}
 function renderWeek(){
   const weeks=getWeeks(),week=weeks[key(currentWeekStart)],school=getSchool();
   if(week&&week.days&&fixAdjacent(week.days,key(new Date())))setWeeks(weeks);
@@ -152,6 +157,7 @@ function renderWeek(){
   $id("weekSubtitle").textContent=!week?"":school?`Cenas cuadradas con el menú del cole de ${school.month}`:"Sin menú del cole: las cenas no se pueden cuadrar";
   document.querySelector(".col-heads").classList.toggle("hidden",!week);
   const box=$id("weekMenu");
+  if(!week&&!Object.keys(getWeeks()).length){box.innerHTML=welcomeHtml(school);return}
   if(!week){box.innerHTML=`<div class="panel empty-state"><h2>Todavía no hay menú para esta semana</h2><p class="muted">La app propone comidas y cenas teniendo en cuenta lo que comen en el cole, vuestras reglas y lo que os gusta.</p><button class="primary" data-act="generate">Generar semana</button></div>`;return}
   const todayKey=key(new Date());
   box.innerHTML=week.days.map((d,i)=>{
@@ -203,6 +209,8 @@ function toggleFav(dish){const favs=getFavs(),id=dishId(dish);if(favs[id])delete
 
 /* ===== Acciones ===== */
 const ACTIONS={
+  obPdf(){showTab("cole");window.scrollTo(0,0);$id("schoolPdfInput").click()},
+  obAdd(){const el=$id("obRestriction"),v=el.value.trim();if(!v){el.focus();return}addRestriction(v);const n=$id("obRestriction");if(n)n.focus()},
   generate(){const exists=!!getWeeks()[key(currentWeekStart)];if(!exists){generateWeek(false);toast("Semana generada");return}undoable(["weeks"],"Semana regenerada (lo bloqueado se mantiene)",()=>generateWeek(false))},
   regen({i,t}){const w=getWeeks()[key(currentWeekStart)],d=w&&w.days[+i];if(!d)return;if(d.lockedDay||d[t==="lunch"?"lockedLunch":"lockedDinner"]){toast("Está bloqueado. Desbloquéalo con el candado para cambiarlo.");return}const before=d[t].name;undoable(["weeks"],`Cambiado «${before}»`,()=>regenMeal(+i,t))},
   fav({i,t,k}){const m=mealAt(i,t,k);if(!m)return;const was=isFav(m);toggleFav(m);toast(was?"Quitado de favoritos":"❤️ Guardado en favoritos")},
@@ -223,6 +231,7 @@ const ACTIONS={
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const fn=ACTIONS[b.dataset.act];if(!fn)return;e.preventDefault();const sel="[data-act]"+Object.entries(b.dataset).filter(([k])=>k!=="act").map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join("");try{fn({...b.dataset});if(!b.isConnected&&!document.querySelector("dialog[open]")){const n=[...document.querySelectorAll(sel)].find(x=>x.dataset.act===b.dataset.act);if(n)n.focus({preventScroll:true})}}catch(err){console.error(err);toast("Algo ha fallado: "+err.message)}});
 
+function addRestriction(v){const r=getRestrictions();if(!r.some(x=>normalize(x)===normalize(v)))r.push(v);setRestrictions(r);render();toast(`«${v}» ya no saldrá en los menús automáticos`)}
 function saveManual(){
   ensureWeek();
   const i=+$id("manualDay").value,type=$id("manualType").value,name=$id("manualName").value.trim();
@@ -239,7 +248,7 @@ function saveManual(){
 }
 
 async function onSchoolPdf(e){const file=e.target.files[0];if(!file)return;const status=$id("schoolPdfStatus");$id("schoolEdit").open=true;status.textContent=`Leyendo ${file.name}…`;try{if(!window.pdfjsLib)throw new Error("el lector de PDF no ha cargado; revisa la conexión");pdfjsLib.GlobalWorkerOptions.workerSrc=window.PDF_WORKER_SRC||"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const grid=await extractSchoolGrid(file).catch(err=>{console.warn(err);return null});if(grid){$id("schoolText").value=grid.text;status.textContent=`Menú de ${grid.label}: ${grid.days} días leídos${grid.holidays.length?` · festivo${grid.holidays.length>1?"s":""}: ${grid.holidays.join(", ")}`:""}. Revisa el texto y pulsa «Guardar menú escolar».`;return}const gridText=await extractPdfMenuGrid(file);if(gridText){$id("schoolText").value=gridText;const numDays=(gridText.match(/^\d{1,2}:/gm)||[]).length;status.textContent=`Detecté una tabla-calendario con ${numDays} días. Revisa el texto y pulsa «Guardar menú escolar».`;return}const text=await extractPdfText(file);if(!text){status.textContent="No se pudo extraer texto de este PDF (puede ser una imagen escaneada). Prueba a pegar el texto a mano.";return}$id("schoolText").value=text;status.textContent="PDF leído. Revisa que cada día tenga su propia línea (ej. «Lunes 8: plato») antes de guardar."}catch(err){console.error(err);status.textContent="Error leyendo el PDF: "+err.message}e.target.value=""}
-function saveSchoolMenu(){const text=$id("schoolText").value.trim();if(!text){toast("Pega primero el texto del menú escolar.");return}const d=detectSchoolMonthYear(text),parsed=parseSchoolLines(text,d);undoable(["school"],`Menú escolar guardado: ${cap(d.month)} ${d.year}`,()=>{setSchool({text,parsedDays:parsed.parsedDays,parsedByDate:parsed.parsedByDate,month:d.month,monthIndex:d.monthIndex,year:d.year,savedAt:new Date().toISOString()});render()})}
+function saveSchoolMenu(){const text=$id("schoolText").value.trim();if(!text){toast("Pega primero el texto del menú escolar.");return}const d=detectSchoolMonthYear(text),parsed=parseSchoolLines(text,d);undoable(["school"],`Menú escolar guardado: ${cap(d.month)} ${d.year}`,()=>{setSchool({text,parsedDays:parsed.parsedDays,parsedByDate:parsed.parsedByDate,month:d.month,monthIndex:d.monthIndex,year:d.year,savedAt:new Date().toISOString()});if(!Object.keys(getWeeks()).length){showTab("menu");window.scrollTo(0,0)}else render()})}
 const SAMPLE_SCHOOL=`Menú escolar junio 2026
 
 Lunes 8: Lentejas con verduras + Revuelto de calabacín y queso
@@ -295,11 +304,12 @@ function wire(){
   on("sampleJuneBtn","onclick",()=>{$id("schoolText").value=SAMPLE_SCHOOL});
   const addRule=()=>{const input=$id("newRuleInput"),v=input.value.trim();if(!v)return;const r=getRules();r.push(v);setRules(r);input.value="";render()};
   on("addRuleBtn","onclick",addRule);$id("newRuleInput").addEventListener("keydown",e=>{if(e.key==="Enter")addRule()});
-  const addRes=()=>{const input=$id("newRestrictionInput"),v=input.value.trim();if(!v)return;const r=getRestrictions();if(!r.some(x=>normalize(x)===normalize(v)))r.push(v);setRestrictions(r);input.value="";render();toast(`🚫 «${v}» ya no saldrá en los menús automáticos`)};
+  const addRes=()=>{const input=$id("newRestrictionInput"),v=input.value.trim();if(!v)return;input.value="";addRestriction(v)};
   on("addRestrictionBtn","onclick",addRes);$id("newRestrictionInput").addEventListener("keydown",e=>{if(e.key==="Enter")addRes()});
   on("restoreRulesBtn","onclick",()=>undoable(["rules"],"Reglas base restauradas",()=>{setRules([...BASE_RULES]);render()}));
   on("resetAllBtn","onclick",()=>{const who=DEMO?"de este dispositivo":"de toda la familia, en todos los móviles";if(!confirm(`¿Borrar todos los datos ${who}? Semanas, cole, favoritos, platos y reglas.`))return;if(!DEMO&&prompt("Escribe BORRAR para confirmar")!=="BORRAR")return;SYNCED.forEach(n=>writeKey(n,null));currentWeekStart=monday(new Date());render();toast("Datos borrados")});
   on("addDishBtn","onclick",()=>openDish(null));on("dishSaveBtn","onclick",saveDish);on("dishCancelBtn","onclick",()=>$id("dishDialog").close());on("dishDeleteBtn","onclick",deleteDish);on("restoreCatalogBtn","onclick",restoreCatalog);
+  $id("weekMenu").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="obRestriction"){e.preventDefault();ACTIONS.obAdd()}});
   $id("dishSearch").oninput=()=>{clearTimeout(dishSearchTimer);dishSearchTimer=setTimeout(renderDishes,120)};
   document.querySelectorAll("#dishFilter button").forEach(b=>b.onclick=()=>{dishFilterSel=b.dataset.f;renderDishes()});
   on("toastUndo","onclick",()=>{const fn=toastUndoFn;hideToast();if(fn)fn()});

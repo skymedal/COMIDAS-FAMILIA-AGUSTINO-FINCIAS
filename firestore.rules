@@ -16,11 +16,9 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid));
     }
 
-    // Versión antigua (v4.x, sin login). Se deja abierta SOLO mientras se usa a la vez que la beta.
-    // Cuando hayas importado tus datos en la beta, cambia esta línea por:
-    //   match /familia/{doc} { allow read, write: if false; }
+    // Versión antigua (v4.x, sin login): cerrada el 31-12-2026. Los datos siguen guardados, pero nadie entra sin la consola.
     match /familia/{doc} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
 
     // Cada usuario solo ve y cambia su propia ficha (a qué familia pertenece).

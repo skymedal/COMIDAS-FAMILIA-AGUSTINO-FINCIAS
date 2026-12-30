@@ -144,6 +144,18 @@ label.check.done span{text-decoration:line-through;color:var(--soft)}
 .shop-progress .bar{flex:1;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
 .shop-progress .bar span{display:block;height:100%;background:var(--olive);transition:width .2s}
 .empty-state{padding:28px 20px}.empty-state h2{font-size:28px;text-wrap:balance}.empty-state .primary{width:100%;max-width:320px}
+.steps{list-style:none;margin:16px 0 0;padding:0}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.step-mark{width:28px;height:28px;border-radius:50%;border:2px solid var(--soft);display:grid;place-items:center}
+.steps .done .step-mark{background:var(--olive);border-color:var(--olive);color:var(--sheet)}
+.steps li:last-child .step-mark{background:var(--yolk);border-color:var(--yolk)}
+.steps h3{margin:2px 0 4px;font-size:19px}.steps p{margin:0 0 10px}
+.step-ok{font-family:var(--body);font-size:14px;color:var(--ok);margin-left:4px;letter-spacing:0}
+.steps li>div{min-width:0}.steps .row{flex-wrap:nowrap}.steps .row input{flex:1 1 0;min-width:0}
+.steps .primary{width:100%;max-width:340px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--paper);border-color:transparent}.chip .i{width:16px;height:16px}
+.welcome{max-width:720px}
 .code-pill{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:3px;padding:6px 14px;border-radius:var(--r-md);background:var(--yolk);color:var(--yolk-ink)}
 
 dialog{border:0;border-radius:var(--r-lg);padding:0;background:transparent;max-width:560px;width:calc(100% - 24px);color:var(--ink)}
@@ -217,7 +229,8 @@ body:is([data-tab=platos],[data-tab=favoritos],[data-tab=historial],[data-tab=re
 }
 /* Ancho: la semana es una tabla. Cada fila es un día; cole, comida y cena se leen de lado a lado */
 @media(min-width:980px){
-#tab-menu{margin-top:-46px}
+#tab-menu:not(:has(.welcome,.empty-state)){margin-top:-46px}
+.day-grid:has(.welcome,.empty-state){background:none!important}
 .week-head{margin:12px 0 18px;max-width:60%}
 .col-heads,.day-card{display:grid;grid-template-columns:172px minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.3fr)}
 .col-heads{font-weight:700;font-size:15px;padding-bottom:8px}.col-heads span{padding-inline:18px}
