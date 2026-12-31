@@ -7,7 +7,7 @@
    - Lista de la compra: marcas por semana, junta singular/plural y se puede enviar por WhatsApp.
    - Funciona sin conexión (service worker + caché de Firestore). */
 
-const APP_VERSION = "6.2.0";
+const APP_VERSION = "6.2.1";
 const firebaseConfig = {apiKey:"AIzaSyB3PyIAaXGufOTuUfPfpWrdDDK5LR2BR6Q",authDomain:"comidas-familia.firebaseapp.com",projectId:"comidas-familia",storageBucket:"comidas-familia.firebasestorage.app",messagingSenderId:"95918637849",appId:"1:95918637849:web:a6c16d29b02cddb7b1bb88"};
 const TABS = ["menu","cole","compra","favoritos","platos","historial","reglas"];
 const $id = i => document.getElementById(i);
@@ -154,17 +154,17 @@ function renderWeek(){
   const weeks=getWeeks(),week=weeks[key(currentWeekStart)],school=getSchool();
   if(week&&week.days&&fixAdjacent(week.days,key(new Date())))setWeeks(weeks);
   $id("weekTitle").textContent=`Semana ${fmtRange(currentWeekStart)}`;
-  $id("weekSubtitle").textContent=!week?"":school?`Cenas cuadradas con el menú del cole de ${school.month}`:"Sin menú del cole: las cenas no se pueden cuadrar";
+  $id("weekSubtitle").textContent=!week?"":school&&week.days.some(d=>schoolCellFor(d,school).dishes.length)?`Cenas cuadradas con el menú del cole de ${school.month}`:"Sin menú del cole: las cenas no se pueden cuadrar";
   document.querySelector(".col-heads").classList.toggle("hidden",!week);
   const box=$id("weekMenu");
   if(!week&&!Object.keys(getWeeks()).length){box.innerHTML=welcomeHtml(school);return}
   if(!week){box.innerHTML=`<div class="panel empty-state"><h2>Todavía no hay menú para esta semana</h2><p class="muted">La app propone comidas y cenas teniendo en cuenta lo que comen en el cole, vuestras reglas y lo que os gusta.</p><button class="primary" data-act="generate">Generar semana</button></div>`;return}
   const todayKey=key(new Date());
   box.innerHTML=week.days.map((d,i)=>{
-    const dt=parseDate(d.date),isToday=d.date===todayKey,sc=schoolCellFor(d,school),liveNote=sc.live?note(sc.tags,d.dinner,sc.dishes.join(" + ")):d.note;
+    const dt=parseDate(d.date),isToday=d.date===todayKey,sc=schoolCellFor(d,school),liveNote=sc.off?null:sc.live?note(sc.tags,d.dinner,sc.dishes.join(" + ")):d.note;
     const nt=liveNote&&liveNote.text?`<p class="note ${esc(liveNote.class)}">${icon(liveNote.class==="ok"?"check":/^💡/u.test(liveNote.text)?"lightbulb":"triangle-alert")}<span>${esc(plain(liveNote.text))}</span></p>`:"";
     const meal=(t,label,who,lk,extra="")=>`<section class="meal-row ${t}"><h4 class="meal-label">${label} <span class="who">${who}</span></h4><div class="meal-body">${mealBlock(i,t,lk,d,extra)}</div></section>`;
-    return`<article class="day-card ${isToday?'today':''} ${d.lockedDay?'locked':''}" id="day-${i}"><header class="day-head"><span class="day-num">${dt.getDate()}</span><div><h3 class="day-name">${esc(d.day)}</h3>${isToday?'<div class="today-flag">Hoy</div>':''}</div><div class="day-actions">${B("lock",{i,f:"lockedDay"},icon(d.lockedDay?"lock":"lock-open"),{cls:"ico"+(d.lockedDay?" on":""),title:d.lockedDay?"Desbloquear el día":"Bloquear el día entero",pressed:!!d.lockedDay})}</div></header><section class="cole${sc.dishes.length?"":" empty"}"><h4 class="meal-label">Cole</h4><div>${sc.dishes.length?`<ul>${sc.dishes.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>${sc.tags.length?`<p class="tags">${esc(cap(sc.tags.join(", ")))}</p>`:""}`:`<p>${esc(sc.text)}</p>`}</div></section>${meal("lunch","Comida","adultos","lockedLunch")}${meal("dinner","Cena","familia","lockedDinner",nt)}</article>`;
+    return`<article class="day-card ${isToday?'today':''} ${d.lockedDay?'locked':''}" id="day-${i}"><header class="day-head"><span class="day-num">${dt.getDate()}</span><div><h3 class="day-name">${esc(d.day)}</h3>${isToday?'<div class="today-flag">Hoy</div>':''}</div><div class="day-actions">${B("lock",{i,f:"lockedDay"},icon(d.lockedDay?"lock":"lock-open"),{cls:"ico"+(d.lockedDay?" on":""),title:d.lockedDay?"Desbloquear el día":"Bloquear el día entero",pressed:!!d.lockedDay})}</div></header><section class="cole${sc.off?" off":sc.dishes.length?"":" empty"}"${sc.off?' aria-hidden="true"':""}><h4 class="meal-label">Cole</h4><div>${sc.dishes.length?`<ul>${sc.dishes.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>${sc.tags.length?`<p class="tags">${esc(cap(sc.tags.join(", ")))}</p>`:""}`:`<p>${esc(sc.text)}</p>`}</div></section>${meal("lunch","Comida","adultos","lockedLunch")}${meal("dinner","Cena","familia","lockedDinner",nt)}</article>`;
   }).join("");
   watchDays();
   if(!scrolledToToday){scrolledToToday=true;if(matchMedia("(max-width:759px)").matches)setTimeout(()=>{const t=document.querySelector(".day-card.today:not(#day-0)");if(t&&activeTab==="menu")t.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})},150)}

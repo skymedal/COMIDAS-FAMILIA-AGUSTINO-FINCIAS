@@ -92,6 +92,7 @@ button.icon .i{width:26px;height:26px}
 .cole ul{margin:0;padding:0;list-style:none}.cole li{line-height:1.35}
 .cole p{margin:0}.cole .tags{font-size:14px;color:var(--sky);margin-top:3px}
 .cole.empty p{color:var(--soft)}
+.cole.off{display:none}
 .meal-row{padding-bottom:6px}
 .dinner{border-top:1px solid var(--line)}
 .meal{font-family:var(--display);font-size:18px;font-weight:600;line-height:1.2;margin:0}
@@ -244,6 +245,7 @@ body:is([data-tab=platos],[data-tab=favoritos],[data-tab=historial],[data-tab=re
 .meal-opts{margin-left:0}
 .meal{font-size:18px}.dinner .meal{font-size:20px}
 .dinner{border-left:1px solid var(--line)}
+.cole.off{display:block}.cole.off>*{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 

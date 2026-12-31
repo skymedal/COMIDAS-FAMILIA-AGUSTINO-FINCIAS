@@ -44,10 +44,11 @@ En `v6/js/` y `v6-1/js/`: `data` (platos base), `util` (fechas y texto), `store`
 - **Datos compartidos.** Beta, v6 y v6-1 usan el mismo documento de Firestore, `families/{id}/data/state`. No cambies nombres ni formato de los campos sin acordarlo: afectaría a familias reales en todas las versiones.
 - **El motor.** `engine.js` decide los menús. Un cambio de diseño no lo toca.
 - **Reglas de cena** (van en `engine.js`):
-  - Si en el cole hubo pescado, de cena carne; si hubo carne, pescado o huevo.
+  - Si en el cole hubo pescado, de cena carne; si hubo carne, pescado o huevo. Si hubo dos (carne y pescado), la que falta: huevo.
   - Algún día de la semana se cena pescado.
   - La cena de un día y la comida del siguiente no repiten lo mismo.
   - No se comen y cenan hidratos el mismo día.
+  - Si un día es fiesta o no sale en el menú del cole, el cole va vacío y sin avisos; comida y cena solo tienen que encajar en la semana.
 - **Deshacer.** Lo que borra o cambia el menú pasa por `undoable()`.
 - **Seguridad.** Los permisos están en `firestore.rules` y se publican a mano en Firebase. El repo es público: nada de contraseñas ni datos de familias.
 

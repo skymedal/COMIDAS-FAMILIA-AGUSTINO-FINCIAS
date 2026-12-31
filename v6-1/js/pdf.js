@@ -26,15 +26,15 @@ function buildWeekPdf(week,schoolLabel){
     const sc=schoolCellFor(d,school),cole=sc.text,dishes=sc.dishes;
     const coleLines=dishes.length?dishes.map(dd=>pdfWrap(dd,false,f(8.5),inner-12)):[pdfWrap(cole,false,f(8.5),inner-12)];
     const lh=f(10.5),boxH=f(14)+coleLines.reduce((a,l)=>a+l.length*lh+2,0)+4,boxTop=y-f(30)-6;
-    body.push(()=>{rect(x+pad,boxTop-boxH,inner,boxH,dishes.length?C.skyT:null,dishes.length?null:C.line);text(x+pad+6,boxTop-f(11),"En el cole",f(7.5),true,C.sky);let ly=boxTop-f(11)-lh;coleLines.forEach(ls=>{ls.forEach(l=>{text(x+pad+6,ly,l,f(8.5),false,dishes.length?C.ink:C.soft);ly-=lh});ly-=2})});
+    if(!sc.off)body.push(()=>{rect(x+pad,boxTop-boxH,inner,boxH,dishes.length?C.skyT:null,dishes.length?null:C.line);text(x+pad+6,boxTop-f(11),"En el cole",f(7.5),true,C.sky);let ly=boxTop-f(11)-lh;coleLines.forEach(ls=>{ls.forEach(l=>{text(x+pad+6,ly,l,f(8.5),false,dishes.length?C.ink:C.soft);ly-=lh});ly-=2})});
     let cy=boxTop-boxH-10;
-    const notes=sc.live?note(sc.tags,d.dinner,sc.dishes.join(" + ")):d.note,ml=f(12.5);
+    const notes=sc.off?null:sc.live?note(sc.tags,d.dinner,sc.dishes.join(" + ")):d.note,ml=f(12.5);
     [["Comida","adultos",d.lunch],["Cena","familia",d.dinner]].forEach(([lab,who,m])=>{
       const yy=cy,lines=m&&(m.parts||[]).length>1?m.parts.flatMap((pt,q)=>pdfWrap(`${q+1}º ${pt.name}`,true,f(10.5),inner)):pdfWrap(m&&m.name||"",true,f(10.5),inner);
       body.push(()=>{ops.push(`q ${pdfRGB(C.line)} RG 0.6 w ${x+pad} ${yy+4} m ${x+pad+inner} ${yy+4} l S Q`);text(x+pad,yy-f(6),lab,f(8),true,C.olive);text(x+pad+pdfTextW(lab,true,f(8))+4,yy-f(6),who,f(8),false,C.soft);lines.forEach((l,q)=>text(x+pad,yy-f(19)-q*ml,l,f(10.5),true,C.ink))});
       cy=yy-f(19)-(lines.length-1)*ml-f(14);
     });
-    const nl=pdfWrap(notes&&notes.text||"",false,f(7.5),inner-8),ny=cy,nh=f(9.5);
+    const nl=notes&&notes.text?pdfWrap(notes.text,false,f(7.5),inner-8):[],ny=cy,nh=f(9.5);
     if(nl.length){body.push(()=>{rect(x+pad,ny-nl.length*nh-6,inner,nl.length*nh+8,notes.class==="warn"?"#FFF3D6":"#E9F4E6",null);nl.forEach((l,q)=>text(x+pad+4,ny-f(6)-q*nh,l,f(7.5),false,notes.class==="warn"?C.warn:C.ok))});cy=ny-nl.length*nh-10}
     cols.push({x,isToday,body,h:top-cy+2})});return cols};
   // biggest text size whose tallest column still fits on the page

@@ -3,12 +3,12 @@ if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudfl
 function clusterVals(vals,tol){const sorted=[...new Set(vals)].sort((a,b)=>a-b),out=[];sorted.forEach(v=>{if(out.length&&Math.abs(v-out[out.length-1])<tol)return;out.push(v)});return out}
 /* School menu calendar-grid parser (v4.7). Pure function: input is the text items of each PDF page
    in pdf.js getTextContent() shape; output {days:{dayNum:[dish,...]}, holidays:[dayNum], rawText}. */
-const SCHOOL_EN_WORDS=new Set("with and in of the bread fruit salad soup cream rice chicken egg eggs fish meat potato potatoes vegetable vegetables homemade baked stewed mixed whole wheat grain oil sauce beans bean lentils chickpeas hake mackerel salmon pork lean turkey sausages sausage fries french crunchy mashed omelette tuna yogurt yoghurt cabbage cabagge carrots carrot pumpkin broccoli star green black white boiled floured rosemary sauteed sautéed seasoned seazoned terrorific gratin vegan cheese beef lasagna bolognese garlic onion spinach peas noodles macaroni pasta tomato tomatoes spaguettis spaghetti meatballs roast roasted fried grilled breaded stew noodle cod sole squid pie cake custard milk dessert juice beef ham pizza orange apple banana croutons au".split(" "));
+const SCHOOL_EN_WORDS=new Set("with and in of the bread fruit salad soup cream rice chicken egg eggs fish meat potato potatoes vegetable vegetables homemade baked stewed mixed whole wheat grain oil sauce beans bean lentils chickpeas hake mackerel salmon pork lean turkey sausages sausage fries french crunchy mashed omelette tuna yogurt yoghurt cabbage cabagge carrots carrot pumpkin broccoli star green black white boiled floured rosemary sauteed sautéed seasoned seazoned terrorific gratin vegan cheese beef lasagna bolognese garlic onion spinach peas noodles macaroni pasta tomato tomatoes spaguettis spaghetti meatballs roast roasted sauteéd zucchini fried grilled breaded stew noodle cod sole squid pie cake custard milk dessert juice beef ham pizza orange apple banana croutons au".split(" "));
 const SCHOOL_ES_WORDS=new Set("con de del al a la las los y en pan fruta ensalada sopa crema arroz pollo huevo huevos pescado carne patata patatas verduras verdura casera casero horno estofada estofadas estofado variada integral integrales aceite salsa alubias lentejas garbanzos merluza caballa salmón cerdo magro pavo salchichas fritas puré tortilla atún yogur repollo zanahoria calabaza brócoli gratén estrellitas judías verdes cocido ajo rehogado rehogada salteadas salteado temporada bilbaína andaluza gallineta lomitos tomate aliñado orégano jardinera francesa pintas blancas chorizo espaguettis espaguetis macarrones lasaña boloñesa queso mixta hortelana guiso vegetal completo cubana terrorífica crujientes romero pico gallo cebolla filete albóndigas croquetas guisantes acelgas coliflor espinacas fideos plancha rebozado rebozada asado asada empanado ternera lomo bacalao calamares natural verduritas".split(" "));
 function schoolLang(text){
   const words=text.toLowerCase().replace(/[^a-záéíóúüñ\s]/g," ").split(/\s+/).filter(Boolean);
   let es=0,en=0;
-  if(/[áéíóúñ]/i.test(text))es+=2;
+  if(words.some(w=>/[áéíóúñ]/.test(w)&&!SCHOOL_EN_WORDS.has(w)))es+=2;
   words.forEach(w=>{if(SCHOOL_ES_WORDS.has(w))es++;if(SCHOOL_EN_WORDS.has(w))en++});
   return es>en?"es":en>es?"en":"?";
 }
@@ -18,9 +18,12 @@ function schoolCleanDish(s){
     .replace(/\b([A-ZÁÉÍÓÚÑ]{4,})\b/g,w=>w.charAt(0)+w.slice(1).toLowerCase()) // INTEGRAL -> Integral
     .trim();
 }
-function schoolIsDessert(x){return/\by pan( integral| blanco)?$/i.test(x)||/^(pan|fruta|postre|l[aá]cteo|yogur\w*)( natural| de temporada| integral)?$/i.test(x)}
+/* Línea que sigue al plato anterior: empieza en minúscula, es un adjetivo suelto («Casero», «Fundido») o la anterior quedó a medias */
+const SCHOOL_TAIL_RE=/^(caser[oa]s?|fundid[oa]s?|rehogad[oa]s?|integral(es)?|ecológic[oa]s?|temporada)$/i;
+function schoolContinues(prevDish,s){return/^[a-záéíóúñ]/.test(s)||SCHOOL_TAIL_RE.test(s)||/\b(de|con|y|a|al|en|la|del|las|los)$/i.test(prevDish)}
+function schoolIsDessert(x){return/\by pan( integral| blanco| s\/gluten| sin gluten)?$/i.test(x)||/^(pan|fruta|postre|l[aá]cteo|yogur\w*)( natural| de temporada| integral)?$/i.test(x)}
 /* Cleans school text saved by older versions ("Lentejas + Stewed Lentils 1T + ..."): Spanish dishes only */
-function cleanSchoolText(t){const raw=String(t||"").trim();if(!raw.includes("+"))return raw;const out=[];let prev=null;raw.split(/\s*\+\s*/).forEach(part=>{const c=schoolCleanDish(part);if(!c||/^[\d\sT\-]+$/.test(c)||/kcal|^al[eé]rgenos$|^\d{1,2}-[a-záéíóú]/i.test(c))return;let lang=schoolLang(c);if(lang==="?")lang=prev==="es"?"en":"es";if(lang==="en"){prev="en";return}if(prev==="es"&&out.length&&(/^[a-záéíóúñ]/.test(c)||/\b(de|con|y|a|al|en|la|del)$/i.test(out[out.length-1])))out[out.length-1]+=" "+c;else out.push(c);prev="es"});const main=out.filter(x=>!schoolIsDessert(x));return(main.length?main:out).join(" + ")||raw}
+function cleanSchoolText(t){const raw=String(t||"").trim();if(!raw.includes("+"))return raw;const out=[];let prev=null;raw.split(/\s*\+\s*/).forEach(part=>{const c=schoolCleanDish(part);if(!c||/^[\d\sT\-]+$/.test(c)||/kcal|^al[eé]rgenos$|^\d{1,2}-[a-záéíóú]/i.test(c))return;let lang=SCHOOL_TAIL_RE.test(c)?prev:schoolLang(c);if(!lang||lang==="?")lang=prev==="es"?"en":"es";if(lang==="en"){prev="en";return}if(prev==="es"&&out.length&&schoolContinues(out[out.length-1],c))out[out.length-1]+=" "+c;else out.push(c);prev="es"});const main=out.filter(x=>!schoolIsDessert(x));return(main.length?main:out).join(" + ")||raw}
 function parseSchoolGridPages(pages){
   const days={},holidays=new Set();let rawText="";
   const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0};
@@ -70,11 +73,10 @@ function parseSchoolGridPages(pages){
         if(/^(lunes|martes|mi[eé]rcoles|jueves|viernes)\b/i.test(t))return;
         const clean=schoolCleanDish(t);
         if(!clean||/^[\d\sT\-]+$/.test(clean)){return}
-        let lang=schoolLang(clean);
-        if(lang==="?")lang=prev==="es"?"en":"es";
+        let lang=SCHOOL_TAIL_RE.test(clean)?prev:schoolLang(clean);
+        if(!lang||lang==="?")lang=prev==="es"?"en":"es";
         if(lang==="en"){prev="en";return}
-        const startsLower=/^[a-záéíóúñ]/.test(clean);
-        if(prev==="es"&&dishes.length&&(startsLower||/\b(de|con|y|a|al|en|la|del|las|los)$/i.test(dishes[dishes.length-1])))dishes[dishes.length-1]+=" "+clean;
+        if(prev==="es"&&dishes.length&&schoolContinues(dishes[dishes.length-1],clean))dishes[dishes.length-1]+=" "+clean;
         else dishes.push(clean);
         prev="es";
       });
