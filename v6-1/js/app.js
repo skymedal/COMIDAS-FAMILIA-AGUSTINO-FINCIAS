@@ -7,7 +7,7 @@
    - Lista de la compra: marcas por semana, junta singular/plural y se puede enviar por WhatsApp.
    - Funciona sin conexión (service worker + caché de Firestore). */
 
-const APP_VERSION = "6.2.1";
+const APP_VERSION = "6.3.0";
 const firebaseConfig = {apiKey:"AIzaSyB3PyIAaXGufOTuUfPfpWrdDDK5LR2BR6Q",authDomain:"comidas-familia.firebaseapp.com",projectId:"comidas-familia",storageBucket:"comidas-familia.firebasestorage.app",messagingSenderId:"95918637849",appId:"1:95918637849:web:a6c16d29b02cddb7b1bb88"};
 const TABS = ["menu","cole","compra","favoritos","platos","historial","reglas"];
 const $id = i => document.getElementById(i);
@@ -141,7 +141,7 @@ function mealMarks(d,t,lk){
 }
 function mealBlock(i,t,lk,d,extra){
   const id=i+t,open=openMeal===id,parts=(d[t].parts||[]).length>1?d[t].parts:null,q=t==="lunch"?"la comida":"la cena",dia=d.day.toLowerCase();
-  const names=parts?parts.map((p,k)=>`<p class="meal"><span class="part-n">${k+1}º</span>${esc(p.name)}</p>`).join(""):`<p class="meal">${esc(d[t].name)}</p>`;
+  const names=`<p class="meal">${dishHtml(d[t].name)}</p>`;
   const opts=!open?"":`<div class="meal-opts" id="opts-${id}">${parts?parts.map((p,k)=>`<p class="opt-name">${esc(p.name)}</p><div class="opt-row">${tasteButtons({i,t,k},p)}</div>`).join(""):`<div class="opt-row">${tasteButtons({i,t},d[t])}</div>`}<div class="opt-row last">${B("lock",{i,f:lk},icon(d[lk]?"lock":"lock-open")+`<span>${d[lk]?"Desbloquear":"Bloquear"}</span>`,{cls:"opt"+(d[lk]?" on":""),pressed:!!d[lk]})}${B("manual",{i,t},icon("pencil")+"<span>Elegir otro</span>",{cls:"opt"})}</div></div>`;
   return `<div class="meal-top"><div class="meal-names">${names}</div>${B("more",{id},icon("ellipsis"),{cls:"ico"+(open?" on":""),title:`Opciones de ${q} del ${dia}`}).replace("<button ",`<button aria-expanded="${open}" `)}</div><div class="meal-actions">${B("regen",{i,t},"Cambiar",{cls:"swap"}).replace("<button ",`<button aria-label="Cambiar ${q} del ${dia}" `)}<span class="marks">${mealMarks(d,t,lk)}</span></div>${opts}${extra}`;
 }
@@ -194,16 +194,43 @@ function shoppingText(){const week=getWeeks()[key(currentWeekStart)];if(!week)re
 function pruneChecks(c){const limit=key(addDays(monday(new Date()),-35));Object.keys(c).forEach(k=>{const w=k.split("|")[0];if(k.includes("|")&&w<limit)delete c[k]});return c}
 
 let dishSearchTimer=null;
-function renderDishes(){const box=$id("dishList");const q=normalize($id("dishSearch").value),c=getCatalog();let list=c.filter(d=>dishFilterSel==="all"||d.when===dishFilterSel||d.when==="both");if(q)list=list.filter(d=>normalize(d.name+" "+(d.items||[]).join(" ")).includes(q));list.sort((a,b)=>((b.on!==false)-(a.on!==false))||a.name.localeCompare(b.name,"es"));document.querySelectorAll("#dishFilter button").forEach(b=>b.classList.toggle("on",b.dataset.f===dishFilterSel));$id("dishCount").textContent=`${c.filter(d=>d.on!==false).length} de ${c.length} activos`;box.innerHTML=list.length?list.map(d=>{const r=ratingOf(d),on=d.on!==false;return`<div class="dish${on?"":" dish-off"}">${B("editDish",{id:d.id},`<strong>${esc(d.name)}${r===1?` <span class="rated ok">${icon("thumbs-up")}</span>`:r===-1?` <span class="rated no">${icon("thumbs-down")}</span>`:""}</strong><span>${esc([d.group==="rapida"?"Rápida":cap(d.group),WHEN_LABEL[d.when],d.easy?"fácil":""].filter(Boolean).join(" · "))}</span>`,{cls:"dish-edit"})}${B("toggleDish",{id:d.id},"<i></i>",{cls:"switch",title:(on?"Pausar ":"Activar ")+d.name}).replace("<button ",`<button role="switch" aria-checked="${on}" `)}</div>`}).join(""):`<div class="muted">No hay platos con ese filtro.</div>`}
-function openDish(id){const d=id?getCatalog().find(x=>x.id===id):null;editingDish=d?d.id:null;$id("dishDlgTitle").textContent=d?"Editar plato":"Nuevo plato";$id("dishName").value=d?d.name:"";$id("dishWhen").value=d?d.when:(dishFilterSel==="all"?"dinner":dishFilterSel);$id("dishGroup").value=d?d.group:"carne";$id("dishItems").value=d?(d.items||[]).join(", "):"";$id("dishEasy").checked=d?!!d.easy:false;$id("dishDeleteBtn").style.display=d?"":"none";$id("dishDialog").showModal()}
-function saveDish(){const name=$id("dishName").value.trim();if(!name){$id("dishName").focus();toast("Escribe el nombre del plato.");return}const c=getCatalog(),data={name,when:$id("dishWhen").value,group:$id("dishGroup").value,items:$id("dishItems").value.split(",").map(x=>x.trim()).filter(Boolean),easy:$id("dishEasy").checked},nid=dishId({name});if(c.some(x=>x.id!==editingDish&&dishId(x)===nid)){toast("Ya tenéis un plato con ese nombre.");return}if(editingDish){const d=c.find(x=>x.id===editingDish);if(d){const oldId=dishId(d);Object.assign(d,data);if(oldId!==nid){const r=getRatings();if(r[oldId]){r[nid]={...r[oldId],name};delete r[oldId];setRatings(r)}}}}else c.push({id:"u-"+Date.now().toString(36),...data,on:true});setCatalog(c);$id("dishDialog").close();toast(editingDish?"Plato guardado":"Plato añadido");render()}
+function renderDishes(){const box=$id("dishList");const q=normalize($id("dishSearch").value),c=getCatalog();let list=c.filter(d=>dishFilterSel==="all"||d.when===dishFilterSel||d.when==="both");if(q)list=list.filter(d=>normalize(d.name+" "+(d.items||[]).join(" ")).includes(q));list.sort((a,b)=>((b.on!==false)-(a.on!==false))||a.name.localeCompare(b.name,"es"));document.querySelectorAll("#dishFilter button").forEach(b=>b.classList.toggle("on",b.dataset.f===dishFilterSel));$id("dishCount").textContent=`${c.filter(d=>d.on!==false).length} de ${c.length} activos`;box.innerHTML=list.length?list.map(d=>{const r=ratingOf(d),on=d.on!==false;return`<div class="dish${on?"":" dish-off"}">${B("editDish",{id:d.id},`<strong>${dishHtml(d.name)}${r===1?` <span class="rated ok">${icon("thumbs-up")}</span>`:r===-1?` <span class="rated no">${icon("thumbs-down")}</span>`:""}</strong><span>${esc([d.group==="rapida"?"Rápida":cap(d.group),WHEN_LABEL[d.when],d.easy?"fácil":""].filter(Boolean).join(" · "))}</span>`,{cls:"dish-edit"})}${B("toggleDish",{id:d.id},"<i></i>",{cls:"switch",title:(on?"Pausar ":"Activar ")+d.name}).replace("<button ",`<button role="switch" aria-checked="${on}" `)}</div>`}).join(""):`<div class="muted">No hay platos con ese filtro.</div>`}
+/* Nombre en los dos formularios (plato nuevo y «Quiero comer»): un plato, o primero y segundo. Se guarda como «Primero + Segundo». */
+const COURSE_FORMS={dish:{touched:false},manual:{touched:false}};
+function groupOf(names){
+  const g=t=>tagsFromText(t).find(x=>["pescado","carne","huevo","legumbre","pasta","arroz"].includes(x))||(/sopa|crema|pur[eé]|ensalada|verdura|gazpacho|menestra|pisto|br[oó]coli|calabac|jud[ií]as verdes/i.test(t)?"verdura":""),all=names.map(g).reverse();
+  return all.find(x=>["pescado","carne","huevo"].includes(x))||all.find(Boolean)||"";
+}
+function setCourses(f,n){
+  document.querySelectorAll(`#${f}Courses button`).forEach(b=>{const on=+b.dataset.n===n;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  $id(f+"Second").classList.toggle("hidden",n!==2);
+  $id(f+"NameLabel").textContent=n===2?"Primero":"Plato";
+  $id(f+"Name").placeholder=n===2?"Ej. Crema de calabaza":"Ej. Pollo con ensalada";
+}
+function fillCourses(f,name,group){const c=courses(name);COURSE_FORMS[f].touched=!!group;$id(f+"Name").value=c[0]||"";$id(f+"Name2").value=c.slice(1).join(" + ");setCourses(f,c.length>1?2:1);if(group)$id(f+"Group").value=group}
+function twoCourses(f){return!$id(f+"Second").classList.contains("hidden")}
+/* Devuelve el nombre completo, o "" si falta algo (y lleva el cursor a lo que falta) */
+function readCourses(f){
+  const els=[$id(f+"Name"),...(twoCourses(f)?[$id(f+"Name2")]:[])],miss=els.find(e=>!e.value.trim());
+  if(miss){miss.value="";miss.required=true;miss.reportValidity();miss.required=false;return""} // aviso del navegador: el nuestro queda detrás de la ventana
+  const name=els.map(e=>e.value.trim()).join(" + ");
+  return Object.keys(SIDE_NAMES).find(k=>SIDE_NAMES[k]===name)||name; // mismo plato: conserva el nombre guardado y sus votos
+}
+function wireCourses(f){
+  const sug=()=>{if(COURSE_FORMS[f].touched)return;const g=groupOf(courses([$id(f+"Name").value,twoCourses(f)?$id(f+"Name2").value:""].join(" + ")));if(g)$id(f+"Group").value=g};
+  $id(f+"Courses").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;setCourses(f,+b.dataset.n);sug();$id(f+(b.dataset.n==="2"&&$id(f+"Name").value.trim()?"Name2":"Name")).focus()};
+  $id(f+"Name").addEventListener("input",sug);$id(f+"Name2").addEventListener("input",sug);
+  $id(f+"Group").addEventListener("change",()=>{COURSE_FORMS[f].touched=true});
+}
+function openDish(id){const d=id?getCatalog().find(x=>x.id===id):null;editingDish=d?d.id:null;$id("dishDlgTitle").textContent=d?"Editar plato":"Nuevo plato";fillCourses("dish",d?d.name:"",d?d.group:"");$id("dishWhen").value=d?d.when:(dishFilterSel==="all"?"dinner":dishFilterSel);if(!d)$id("dishGroup").value="carne";$id("dishItems").value=d?(d.items||[]).join(", "):"";$id("dishEasy").checked=d?!!d.easy:false;$id("dishDeleteBtn").style.display=d?"":"none";$id("dishDialog").showModal()}
+function saveDish(){const name=readCourses("dish");if(!name)return;const c=getCatalog(),data={name,when:$id("dishWhen").value,group:$id("dishGroup").value,items:$id("dishItems").value.split(",").map(x=>x.trim()).filter(Boolean),easy:$id("dishEasy").checked},nid=dishId({name});if(c.some(x=>x.id!==editingDish&&dishId(x)===nid)){toast("Ya tenéis un plato con ese nombre.");return}if(editingDish){const d=c.find(x=>x.id===editingDish);if(d){const oldId=dishId(d);Object.assign(d,data);if(oldId!==nid){const r=getRatings();if(r[oldId]){r[nid]={...r[oldId],name};delete r[oldId];setRatings(r)}}}}else c.push({id:"u-"+Date.now().toString(36),...data,on:true});setCatalog(c);$id("dishDialog").close();toast(editingDish?"Plato guardado":"Plato añadido");render()}
 function deleteDish(){if(!editingDish)return;const c=getCatalog(),d=c.find(x=>x.id===editingDish);if(!d)return;$id("dishDialog").close();undoable(["catalog"],`«${d.name}» borrado`,()=>{setCatalog(c.filter(x=>x.id!==editingDish));render()})}
 function restoreCatalog(){const c=getCatalog(),have=new Set(c.map(dishId)),miss=baseCatalog().filter(d=>!have.has(dishId(d)));if(!miss.length){toast("Ya tenéis todos los platos base.");return}undoable(["catalog"],`Recuperados ${miss.length} platos base`,()=>{setCatalog(c.concat(miss));render()})}
-function renderFavorites(){const favs=Object.values(getFavs()).filter(Boolean),box=$id("favoritesList");if(!favs.length){box.innerHTML=`<div class="muted">Todavía no hay favoritos. Pulsa el corazón en cualquier plato del menú.</div>`;return}box.innerHTML=favs.sort((a,b)=>String(a.name).localeCompare(b.name,"es")).map(f=>`<div class="fav-row"><div class="line"><div><strong>${esc(f.name)}</strong><span class="muted">${esc(f.group==="rapida"?"Rápida":cap(f.group||"plato"))}</span></div>${B("useFav",{id:dishId(f)},"Usar")}${B("delFav",{id:dishId(f)},"Quitar",{cls:"danger"})}</div></div>`).join("")}
-function renderRatings(){const box=$id("ratingsList");const all=Object.entries(getRatings()),row=([id,r])=>`<div class="fav-row"><div class="line"><div><strong>${esc(r.name)}</strong></div>${B("delRating",{id},"Quitar",{cls:"danger"})}</div></div>`,likes=all.filter(([,r])=>r.v===1),dis=all.filter(([,r])=>r.v===-1);box.innerHTML=all.length?`${likes.length?`<h3>Nos gustan</h3>${likes.map(row).join("")}`:""}${dis.length?`<h3>No nos gustan</h3>${dis.map(row).join("")}`:""}`:`<div class="muted">Todavía no habéis valorado platos. Usa los pulgares junto a cada plato del menú.</div>`}
+function renderFavorites(){const favs=Object.values(getFavs()).filter(Boolean),box=$id("favoritesList");if(!favs.length){box.innerHTML=`<div class="muted">Todavía no hay favoritos. Pulsa el corazón en cualquier plato del menú.</div>`;return}box.innerHTML=favs.sort((a,b)=>String(a.name).localeCompare(b.name,"es")).map(f=>`<div class="fav-row"><div class="line"><div><strong>${dishHtml(f.name)}</strong><span class="muted">${esc(f.group==="rapida"?"Rápida":cap(f.group||"plato"))}</span></div>${B("useFav",{id:dishId(f)},"Usar")}${B("delFav",{id:dishId(f)},"Quitar",{cls:"danger"})}</div></div>`).join("")}
+function renderRatings(){const box=$id("ratingsList");const all=Object.entries(getRatings()),row=([id,r])=>`<div class="fav-row"><div class="line"><div><strong>${dishHtml(r.name)}</strong></div>${B("delRating",{id},"Quitar",{cls:"danger"})}</div></div>`,likes=all.filter(([,r])=>r.v===1),dis=all.filter(([,r])=>r.v===-1);box.innerHTML=all.length?`${likes.length?`<h3>Nos gustan</h3>${likes.map(row).join("")}`:""}${dis.length?`<h3>No nos gustan</h3>${dis.map(row).join("")}`:""}`:`<div class="muted">Todavía no habéis valorado platos. Usa los pulgares junto a cada plato del menú.</div>`}
 function renderRules(){$id("rulesList").innerHTML=getRules().map((rule,i)=>`<div class="rule-row"><div class="row space"><span>${esc(rule)}</span>${B("delRule",{i},"Borrar",{cls:"danger"})}</div></div>`).join("")}
 function renderRestrictions(){const r=getRestrictions();$id("restrictionsList").innerHTML=r.length?r.map((ing,i)=>`<div class="rule-row"><div class="row space"><span>${esc(ing)}</span>${B("delRestriction",{i},"Borrar",{cls:"danger"})}</div></div>`).join(""):`<div class="muted">Sin restricciones activas.</div>`}
-function openManual(i=0,t){ensureWeek();$id("manualDay").innerHTML=DAYS.map((d,j)=>`<option value="${j}">${d} ${fmtShort(addDays(currentWeekStart,j))}</option>`).join("");$id("manualDay").value=i;if(t)$id("manualType").value=t;$id("manualDialog").showModal();setTimeout(()=>$id("manualName").focus(),50)}
+function openManual(i=0,t){ensureWeek();$id("manualDay").innerHTML=DAYS.map((d,j)=>`<option value="${j}">${d} ${fmtShort(addDays(currentWeekStart,j))}</option>`).join("");$id("manualDay").value=i;if(t)$id("manualType").value=t;fillCourses("manual","","");$id("manualGroup").value="carne";$id("manualDialog").showModal();setTimeout(()=>$id("manualName").focus(),50)}
 function mealAt(i,t,k){const w=getWeeks()[key(currentWeekStart)],d=w&&w.days[+i],m=d&&d[t];if(!m)return null;return k!==undefined&&k!==""?(m.parts||[])[+k]||null:m}
 function toggleFav(dish){const favs=getFavs(),id=dishId(dish);if(favs[id])delete favs[id];else favs[id]={...dish,id};setFavs(favs);render()}
 
@@ -223,7 +250,7 @@ const ACTIONS={
   status({id,s}){const w=getWeeks();if(!w[id])return;w[id].status=w[id].status===s?"":s;setWeeks(w);render()},
   toggleDish({id}){const c=getCatalog(),d=c.find(x=>x.id===id);if(!d)return;d.on=d.on===false;setCatalog(c);render()},
   editDish({id}){openDish(id)},
-  useFav({id}){const f=getFavs()[id];if(!f)return;openManual(0);$id("manualName").value=f.name;$id("manualGroup").value=f.group&&f.group!=="pizza"?f.group:"rapida";$id("manualItems").value=(f.items||[]).join(", ")},
+  useFav({id}){const f=getFavs()[id];if(!f)return;openManual(0);fillCourses("manual",f.name,f.group&&f.group!=="pizza"?f.group:"rapida");$id("manualItems").value=(f.items||[]).join(", ")},
   delFav({id}){const f=getFavs();if(!f[id])return;const n=f[id].name;undoable(["favorites"],`«${n}» quitado de favoritos`,()=>{delete f[id];setFavs(f);render()})},
   delRating({id}){const r=getRatings();if(!r[id])return;undoable(["ratings"],"Valoración quitada",()=>{delete r[id];setRatings(r);render()})},
   delRule({i}){const r=getRules();undoable(["rules"],"Regla borrada",()=>{r.splice(+i,1);setRules(r);render()})},
@@ -234,17 +261,17 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
 function addRestriction(v){const r=getRestrictions();if(!r.some(x=>normalize(x)===normalize(v)))r.push(v);setRestrictions(r);render();toast(`«${v}» ya no saldrá en los menús automáticos`)}
 function saveManual(){
   ensureWeek();
-  const i=+$id("manualDay").value,type=$id("manualType").value,name=$id("manualName").value.trim();
-  if(!name){$id("manualName").focus();toast("Escribe el plato.");return}
-  const group=$id("manualGroup").value,items=$id("manualItems").value.split(",").map(x=>x.trim()).filter(Boolean),pieces=name.split("+").map(x=>x.trim()).filter(Boolean).map(x=>x.charAt(0).toUpperCase()+x.slice(1)),guess=t=>{const g=tagsFromText(t);return g.find(x=>["pescado","carne","huevo","legumbre","pasta","arroz"].includes(x))||(/sopa|crema|pur[eé]|ensalada|verdura|gazpacho|menestra|pisto|br[oó]coli|calabac|jud[ií]as verdes/i.test(t)?"verdura":group)},parts=pieces.map(x=>({name:x,group:guess(x),items:[x]})),mainGroup=(parts.find(x=>["pescado","carne","huevo"].includes(x.group))||{}).group||group;
-  const dish=pieces.length>1?{name:pieces.join(" + "),group:mainGroup,items:items.length?items:pieces,manual:true,parts}:{name,group,items:items.length?items:[name],manual:true};
+  const i=+$id("manualDay").value,type=$id("manualType").value,name=readCourses("manual");
+  if(!name)return;
+  const group=$id("manualGroup").value,items=$id("manualItems").value.split(",").map(x=>x.trim()).filter(Boolean),pieces=courses(name),parts=pieces.map(x=>({name:x,group:groupOf([x])||group,items:[x]}));
+  const dish=pieces.length>1?{name:pieces.join(" + "),group,items:items.length?items:pieces,manual:true,parts}:{name,group,items:items.length?items:pieces,manual:true};
   {const wm=manualWarning(i,type,dish);if(wm&&!confirm("⚠️ "+wm+"\n\n¿Seguro que quieres ponerlo?"))return}
   undoable(["weeks","favorites"],`«${dish.name}» puesto el ${DAYS[i].toLowerCase()}`,()=>{
     setMeal(i,type,dish);
     if($id("manualFav").checked&&!isFav(dish)){const f=getFavs();f[dishId(dish)]={...dish,id:dishId(dish)};setFavs(f)} // la beta lo quitaba si ya era favorito
     render();
   });
-  $id("manualDialog").close();$id("manualName").value="";$id("manualItems").value="";
+  $id("manualDialog").close();fillCourses("manual","","");$id("manualItems").value="";
 }
 
 async function onSchoolPdf(e){const file=e.target.files[0];if(!file)return;const status=$id("schoolPdfStatus");$id("schoolEdit").open=true;status.textContent=`Leyendo ${file.name}…`;try{if(!window.pdfjsLib)throw new Error("el lector de PDF no ha cargado; revisa la conexión");pdfjsLib.GlobalWorkerOptions.workerSrc=window.PDF_WORKER_SRC||"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const grid=await extractSchoolGrid(file).catch(err=>{console.warn(err);return null});if(grid){$id("schoolText").value=grid.text;status.textContent=`Menú de ${grid.label}: ${grid.days} días leídos${grid.holidays.length?` · festivo${grid.holidays.length>1?"s":""}: ${grid.holidays.join(", ")}`:""}. Revisa el texto y pulsa «Guardar menú escolar».`;return}const gridText=await extractPdfMenuGrid(file);if(gridText){$id("schoolText").value=gridText;const numDays=(gridText.match(/^\d{1,2}:/gm)||[]).length;status.textContent=`Detecté una tabla-calendario con ${numDays} días. Revisa el texto y pulsa «Guardar menú escolar».`;return}const text=await extractPdfText(file);if(!text){status.textContent="No se pudo extraer texto de este PDF (puede ser una imagen escaneada). Prueba a pegar el texto a mano.";return}$id("schoolText").value=text;status.textContent="PDF leído. Revisa que cada día tenga su propia línea (ej. «Lunes 8: plato») antes de guardar."}catch(err){console.error(err);status.textContent="Error leyendo el PDF: "+err.message}e.target.value=""}
@@ -286,7 +313,7 @@ function wire(){
   on("manualBtn","onclick",()=>openManual(0));
   on("manualCancelBtn","onclick",()=>$id("manualDialog").close());
   on("manualSaveBtn","onclick",saveManual);
-  $id("manualName").addEventListener("keydown",e=>{if(e.key==="Enter")saveManual()});
+  wireCourses("dish");wireCourses("manual");["manualName","manualName2"].forEach(n=>$id(n).addEventListener("keydown",e=>{if(e.key==="Enter")saveManual()}));
   on("printBtn","onclick",()=>exportWeekPdf().catch(e=>{console.error(e);toast("No se pudo crear el PDF: "+e.message)}));
   on("resetThisWeekBtn","onclick",()=>{if(!getWeeks()[key(currentWeekStart)]){toast("Esta semana no tiene menú.");return}undoable(["weeks"],"Semana borrada",()=>deleteWeek())});
   $id("shoppingList").addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.check;if(!id)return;const c=pruneChecks(getChecks());if(e.target.checked)c[id]=true;else delete c[id];setChecks(c);renderShopping()});

@@ -30,7 +30,7 @@ function buildWeekPdf(week,schoolLabel){
     let cy=boxTop-boxH-10;
     const notes=sc.off?null:sc.live?note(sc.tags,d.dinner,sc.dishes.join(" + ")):d.note,ml=f(12.5);
     [["Comida","adultos",d.lunch],["Cena","familia",d.dinner]].forEach(([lab,who,m])=>{
-      const yy=cy,lines=m&&(m.parts||[]).length>1?m.parts.flatMap((pt,q)=>pdfWrap(`${q+1}º ${pt.name}`,true,f(10.5),inner)):pdfWrap(m&&m.name||"",true,f(10.5),inner);
+      const yy=cy,cs=courses(m&&m.name),lines=cs.length>1?cs.flatMap((c,q)=>pdfWrap(`${q+1}º ${c}`,true,f(10.5),inner)):pdfWrap(cs[0]||"",true,f(10.5),inner);
       body.push(()=>{ops.push(`q ${pdfRGB(C.line)} RG 0.6 w ${x+pad} ${yy+4} m ${x+pad+inner} ${yy+4} l S Q`);text(x+pad,yy-f(6),lab,f(8),true,C.olive);text(x+pad+pdfTextW(lab,true,f(8))+4,yy-f(6),who,f(8),false,C.soft);lines.forEach((l,q)=>text(x+pad,yy-f(19)-q*ml,l,f(10.5),true,C.ink))});
       cy=yy-f(19)-(lines.length-1)*ml-f(14);
     });

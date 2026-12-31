@@ -49,6 +49,7 @@ En `v6/js/` y `v6-1/js/`: `data` (platos base), `util` (fechas y texto), `store`
   - La cena de un día y la comida del siguiente no repiten lo mismo.
   - No se comen y cenan hidratos el mismo día.
   - Si un día es fiesta o no sale en el menú del cole, el cole va vacío y sin avisos; comida y cena solo tienen que encajar en la semana.
+- **Nombres de platos.** « + » separa primero y segundo; la guarnición va con «con» y es el mismo plato. En pantalla se usan `courses()` y `dishHtml()` (v6-1).
 - **Deshacer.** Lo que borra o cambia el menú pasa por `undoable()`.
 - **Seguridad.** Los permisos están en `firestore.rules` y se publican a mano en Firebase. El repo es público: nada de contraseñas ni datos de familias.
 

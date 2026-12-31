@@ -7,7 +7,7 @@ Planificador del menú semanal de la familia, cuadrado con el comedor del cole.
 | `/` (raíz) | 4.x, sin login (retirada, ya no sincroniza) | `familia/estado` |
 | `/beta/` | 5.2.4, login con Google y familias | `families/{id}/data/state` |
 | `/v6/` | **6.0.4**, versión mejorada de la beta | el mismo que la beta |
-| `/v6-1/` | **6.2.1**, la v6 con el diseño nuevo (en pruebas) | el mismo que la beta |
+| `/v6-1/` | **6.3.0**, la v6 con el diseño nuevo (en pruebas) | el mismo que la beta |
 | `/ios-app/` | app de iOS (Capacitor) con la v6 dentro | el mismo que la beta |
 
 ## v6: qué cambia frente a la beta 5.2.4
